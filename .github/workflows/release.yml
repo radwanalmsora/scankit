@@ -1,7 +1,7 @@
 name: Release to Maven Central
 
-# Manual trigger only. The deployment is uploaded to the Central Portal and is NOT
-# released automatically: review it in the portal, then click "Publish".
+# Manual trigger only. The build and tests run first; the deployment is then uploaded to the
+# Central Portal and is NOT released automatically: review it there, then press "Publish".
 on:
   workflow_dispatch:
 
@@ -11,12 +11,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Make the Gradle wrapper executable
+        run: chmod +x gradlew
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
 
       - uses: gradle/actions/setup-gradle@v4
+
+      - name: Safety gate - build everything and run the tests
+        run: ./gradlew :scankit:assemble :scankit:iosSimulatorArm64Test --stacktrace
 
       - name: Build, sign and upload to the Central Portal
         run: ./gradlew :scankit:publishToMavenCentral --no-configuration-cache --stacktrace
